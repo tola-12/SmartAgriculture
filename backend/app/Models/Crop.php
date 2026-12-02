@@ -17,6 +17,12 @@ class Crop extends Model
         'is_verified',
     ];
 
+    protected function casts(): array
+    {
+        return [
+            'is_verified' => 'boolean',
+        ];
+    }
 
     public function cultivationGuides()
     {

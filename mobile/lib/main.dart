@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'models/crop_model.dart';
@@ -13,19 +13,7 @@ import 'views/crop_list_screen.dart';
 import 'views/login_screen.dart';
 
 void main() {
-  // បង្កើត Dependency Injection តាមលំដាប់៖ Service -> Repository -> ViewModel
-  final apiService = ApiService();
-  final cropRepository = CropRepository(apiService);
-
-  runApp(
-    MultiProvider(
-      providers: [
-        ChangeNotifierProvider(create: (_) => AuthViewModel(apiService)),
-        ChangeNotifierProvider(create: (_) => CropViewModel(cropRepository)),
-      ],
-      child: const SmartAgricultureApp(),
-    ),
-  );
+  runApp(const SmartAgricultureApp());
 }
 
 // កំណត់ផ្លូវ Navigation ដោយប្រើ GoRouter
@@ -37,7 +25,8 @@ final GoRouter _router = GoRouter(
     GoRoute(
       path: '/crop-detail',
       builder: (context, state) {
-        final crop = state.extra as CropModel;
+        final crop = state.extra;
+        if (crop is! CropModel) return const CropListScreen();
         return CropDetailScreen(crop: crop);
       },
     ),
@@ -48,7 +37,8 @@ final GoRouter _router = GoRouter(
     GoRoute(
       path: '/edit-crop',
       builder: (context, state) {
-        final crop = state.extra as CropModel;
+        final crop = state.extra;
+        if (crop is! CropModel) return const CropListScreen();
         return CropFormScreen(existingCrop: crop);
       },
     ),
@@ -56,18 +46,38 @@ final GoRouter _router = GoRouter(
 );
 
 class SmartAgricultureApp extends StatelessWidget {
-  const SmartAgricultureApp({super.key});
+  final AuthViewModel? authViewModel;
+  final CropViewModel? cropViewModel;
+
+  const SmartAgricultureApp({
+    super.key,
+    this.authViewModel,
+    this.cropViewModel,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp.router(
-      title: 'Smart Agriculture',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
-        useMaterial3: true,
+    final apiService = ApiService();
+    final cropRepository = CropRepository(apiService);
+
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider<AuthViewModel>(
+          create: (_) => authViewModel ?? AuthViewModel(apiService),
+        ),
+        ChangeNotifierProvider<CropViewModel>(
+          create: (_) => cropViewModel ?? CropViewModel(cropRepository),
+        ),
+      ],
+      child: MaterialApp.router(
+        title: 'Smart Agriculture',
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(
+          colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
+          useMaterial3: true,
+        ),
+        routerConfig: _router,
       ),
-      routerConfig: _router,
     );
   }
 }

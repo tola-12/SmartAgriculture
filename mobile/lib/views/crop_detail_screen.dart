@@ -1,9 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../models/crop_model.dart';
-import '../repositories/crop_repository.dart';
-import '../services/api_service.dart';
 import '../viewmodels/auth_viewmodel.dart';
 import '../viewmodels/crop_viewmodel.dart';
 
@@ -28,18 +26,20 @@ class _CropDetailScreenState extends State<CropDetailScreen> {
   }
 
   Future<void> _fetchDetail() async {
-    if (widget.crop.id == null) return;
-    try {
-      final repo = CropRepository(ApiService());
-      final fullCrop = await repo.getCropDetail(widget.crop.id!);
-      if (mounted) {
-        setState(() {
-          _currentCrop = fullCrop;
-          _isLoadingDetail = false;
-        });
-      }
-    } catch (_) {
+    if (widget.crop.id == null) {
       if (mounted) setState(() => _isLoadingDetail = false);
+      return;
+    }
+    final fullCrop = await context
+        .read<CropViewModel>()
+        .fetchCropDetail(widget.crop.id!);
+    if (mounted) {
+      setState(() {
+        if (fullCrop != null) {
+          _currentCrop = fullCrop;
+        }
+        _isLoadingDetail = false;
+      });
     }
   }
 
@@ -231,14 +231,23 @@ class _CropDetailScreenState extends State<CropDetailScreen> {
             onPressed: () async {
               Navigator.pop(ctx);
               if (_currentCrop.id != null) {
-                final success = await context
-                    .read<CropViewModel>()
-                    .deleteCrop(_currentCrop.id!);
-                if (success && context.mounted) {
+                final viewModel = context.read<CropViewModel>();
+                final success = await viewModel.deleteCrop(_currentCrop.id!);
+                if (!context.mounted) return;
+                if (success) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(content: Text('លុបទិន្នន័យបានជោគជ័យ')),
                   );
                   context.pop();
+                } else {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        viewModel.errorMessage ?? 'មានបញ្ហាក្នុងការលុបទិន្នន័យ',
+                      ),
+                      backgroundColor: Colors.red,
+                    ),
+                  );
                 }
               }
             },

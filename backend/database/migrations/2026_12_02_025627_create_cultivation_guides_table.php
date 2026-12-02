@@ -12,14 +12,14 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('cultivation_guides', function (Blueprint $table) {
-    $table->id();
-    $table->foreignId('crop_id')->constrained('crops')->onDelete('cascade');
-    $table->string('stage_name_kh');      // ឧ. ការរៀបចំដី, ការសាបព្រោះ, ការថែទាំ
-    $table->integer('step_order')->default(1);
-    $table->text('instructions_kh');      // សេចក្តីណែនាំលម្អិត
-    $table->integer('duration_days')->nullable();
-    $table->timestamps();
-});
+            $table->id();
+            $table->foreignId('crop_id')->constrained('crops')->onDelete('cascade');
+            $table->string('stage_name_kh');      // ឧ. ការរៀបចំដី, ការសាបព្រោះ, ការថែទាំ
+            $table->integer('step_order')->default(1);
+            $table->text('instructions_kh');      // សេចក្តីណែនាំលម្អិត
+            $table->integer('duration_days')->nullable();
+            $table->timestamps();
+        });
     }
 
     /**

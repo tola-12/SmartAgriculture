@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import '../models/crop_model.dart';
 import '../repositories/crop_repository.dart';
 
@@ -90,6 +90,16 @@ class CropViewModel extends ChangeNotifier {
     } finally {
       _isLoading = false;
       notifyListeners();
+    }
+  }
+
+  // 5. ទាញយកព័ត៌មានលម្អិតដំណាំមួយ
+  Future<CropModel?> fetchCropDetail(int id) async {
+    try {
+      return await _repository.getCropDetail(id);
+    } catch (e) {
+      _errorMessage = e.toString();
+      return null;
     }
   }
 }

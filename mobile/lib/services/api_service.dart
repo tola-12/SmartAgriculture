@@ -1,14 +1,15 @@
-import 'dart:io';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
 class ApiService {
   late final Dio _dio;
 
   ApiService() {
-    // កំណត់ Base URL ដោយស្វ័យប្រវត្តិសម្រាប់ Android Emulator និង iOS Simulator
-    final String baseUrl = Platform.isAndroid
-        ? 'http://10.0.2.2:8000/api'
-        : 'http://127.0.0.1:8000/api';
+    // កំណត់ Base URL ដោយស្វ័យប្រវត្តិសម្រាប់ Android Emulator និង iOS/macOS/Web
+    final String baseUrl =
+        !kIsWeb && defaultTargetPlatform == TargetPlatform.android
+            ? 'http://10.0.2.2:8000/api'
+            : 'http://127.0.0.1:8000/api';
 
     _dio = Dio(
       BaseOptions(

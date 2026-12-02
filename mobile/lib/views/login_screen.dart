@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../viewmodels/auth_viewmodel.dart';
 
@@ -17,7 +17,6 @@ class _LoginScreenState extends State<LoginScreen> {
   final _passwordController = TextEditingController();
 
   bool _isLoginMode = true; // true = Login, false = Register
-  String _selectedRole = 'farmer'; // 'farmer' ឬ 'admin'
 
   @override
   void dispose() {
@@ -43,7 +42,6 @@ class _LoginScreenState extends State<LoginScreen> {
         name: _nameController.text.trim(),
         email: _emailController.text.trim(),
         password: _passwordController.text,
-        role: _selectedRole,
       );
     }
 
@@ -96,7 +94,7 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               const SizedBox(height: 24),
 
-              // បង្ហាញប្រអប់ឈ្មោះ និងតួនាទី តែពេល Register ប៉ុណ្ណោះ
+              // បង្ហាញប្រអប់ឈ្មោះ តែពេល Register ប៉ុណ្ណោះ
               if (!_isLoginMode) ...[
                 TextFormField(
                   controller: _nameController,
@@ -107,22 +105,6 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   validator: (val) =>
                       val == null || val.trim().isEmpty ? 'សូមបញ្ចូលឈ្មោះ' : null,
-                ),
-                const SizedBox(height: 16),
-                DropdownButtonFormField<String>(
-                  value: _selectedRole,
-                  decoration: const InputDecoration(
-                    labelText: 'តួនាទី (Role)',
-                    prefixIcon: Icon(Icons.badge),
-                    border: OutlineInputBorder(),
-                  ),
-                  items: const [
-                    DropdownMenuItem(value: 'farmer', child: Text('កសិករ (Farmer)')),
-                    DropdownMenuItem(value: 'admin', child: Text('អ្នកគ្រប់គ្រង (Admin)')),
-                  ],
-                  onChanged: (val) {
-                    if (val != null) setState(() => _selectedRole = val);
-                  },
                 ),
                 const SizedBox(height: 16),
               ],

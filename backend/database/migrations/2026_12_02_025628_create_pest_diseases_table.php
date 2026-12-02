@@ -12,15 +12,15 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('pests_diseases', function (Blueprint $table) {
-    $table->id();
-    $table->foreignId('crop_id')->constrained('crops')->onDelete('cascade');
-    $table->string('name_kh');            // ឈ្មោះសត្វល្អិត ឬជំងឺ
-    $table->enum('type', ['pest', 'disease'])->default('disease');
-    $table->text('symptoms_kh');          // រោគសញ្ញា
-    $table->text('prevention_kh');        // វិធីការពារ
-    $table->text('treatment_kh');         // វិធីព្យាបាល
-    $table->timestamps();
-});
+            $table->id();
+            $table->foreignId('crop_id')->constrained('crops')->onDelete('cascade');
+            $table->string('name_kh');            // ឈ្មោះសត្វល្អិត ឬជំងឺ
+            $table->enum('type', ['pest', 'disease'])->default('disease');
+            $table->text('symptoms_kh');          // រោគសញ្ញា
+            $table->text('prevention_kh');        // វិធីការពារ
+            $table->text('treatment_kh');         // វិធីព្យាបាល
+            $table->timestamps();
+        });
     }
 
     /**
@@ -28,6 +28,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('pest_diseases');
+        Schema::dropIfExists('pests_diseases');
     }
 };

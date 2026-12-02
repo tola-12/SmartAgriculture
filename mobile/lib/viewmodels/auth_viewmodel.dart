@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/user_model.dart';
 import '../services/api_service.dart';
@@ -59,7 +59,10 @@ class AuthViewModel extends ChangeNotifier {
 
       return true;
     } on DioException catch (e) {
-      _errorMessage = e.response?.data['message'] ?? 'អ៊ីមែល ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ។';
+      _errorMessage = _extractErrorMessage(
+        e,
+        'អ៊ីមែល ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ។',
+      );
       return false;
     } finally {
       _isLoading = false;
@@ -72,7 +75,6 @@ class AuthViewModel extends ChangeNotifier {
     required String name,
     required String email,
     required String password,
-    required String role,
   }) async {
     _isLoading = true;
     _errorMessage = null;
@@ -84,7 +86,6 @@ class AuthViewModel extends ChangeNotifier {
         'email': email,
         'password': password,
         'password_confirmation': password,
-        'role': role,
       });
 
       _token = response.data['token'];
@@ -97,12 +98,25 @@ class AuthViewModel extends ChangeNotifier {
 
       return true;
     } on DioException catch (e) {
-      _errorMessage = e.response?.data['message'] ?? 'ការចុះឈ្មោះមានបញ្ហា។';
+      _errorMessage = _extractErrorMessage(e, 'ការចុះឈ្មោះមានបញ្ហា។');
       return false;
     } finally {
       _isLoading = false;
       notifyListeners();
     }
+  }
+
+  String _extractErrorMessage(DioException e, String fallback) {
+    if (e.type == DioExceptionType.connectionTimeout ||
+        e.type == DioExceptionType.receiveTimeout ||
+        e.type == DioExceptionType.connectionError) {
+      return 'មិនអាចភ្ជាប់ទៅកាន់ Server បានទេ។ សូមពិនិត្យមើល Laravel Server ឬការភ្ជាប់អ៊ីនធឺណិត។';
+    }
+    final data = e.response?.data;
+    if (data is Map<String, dynamic> && data['message'] != null) {
+      return data['message'].toString();
+    }
+    return fallback;
   }
 
   // 3. Logout

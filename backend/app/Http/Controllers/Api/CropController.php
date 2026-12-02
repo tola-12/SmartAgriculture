@@ -22,8 +22,9 @@ class CropController extends Controller
     // 2. បង្កើតព័ត៌មានដំណាំថ្មី (POST /api/crops)
     public function store(Request $request)
     {
-        // នៅក្នុង store() និង update()
-        $validated['source_name'] = $validated['source_name'] ?? 'Synthetic Sample Data';
+        if ($forbidden = $this->ensureAdmin($request)) {
+            return $forbidden;
+        }
 
         // ពិនិត្យភាពត្រឹមត្រូវនៃទិន្នន័យ (Validation)
         $validated = $request->validate([
@@ -36,6 +37,8 @@ class CropController extends Controller
             'is_verified' => 'boolean',
         ]);
 
+        $validated['source_name'] = $validated['source_name'] ?? 'Synthetic Sample Data';
+
         $crop = Crop::create($validated);
 
         return response()->json([
@@ -43,7 +46,6 @@ class CropController extends Controller
             'message' => 'បង្កើតព័ត៌មានដំណាំបានជោគជ័យ',
             'data' => $crop,
         ], 201);
-
     }
 
     // 3. មើលព័ត៌មានលម្អិតរបស់ដំណាំមួយ (GET /api/crops/{id})
@@ -67,8 +69,9 @@ class CropController extends Controller
     // 4. កែប្រែព័ត៌មានដំណាំ (PUT/PATCH /api/crops/{id})
     public function update(Request $request, string $id)
     {
-        // នៅក្នុង store() និង update()
-        $validated['source_name'] = $validated['source_name'] ?? 'Synthetic Sample Data';
+        if ($forbidden = $this->ensureAdmin($request)) {
+            return $forbidden;
+        }
 
         $crop = Crop::find($id);
 
@@ -89,6 +92,10 @@ class CropController extends Controller
             'is_verified' => 'boolean',
         ]);
 
+        if (array_key_exists('source_name', $validated) && $validated['source_name'] === null) {
+            $validated['source_name'] = 'Synthetic Sample Data';
+        }
+
         $crop->update($validated);
 
         return response()->json([
@@ -99,8 +106,12 @@ class CropController extends Controller
     }
 
     // 5. លុបព័ត៌មានដំណាំ (DELETE /api/crops/{id})
-    public function destroy(string $id)
+    public function destroy(Request $request, string $id)
     {
+        if ($forbidden = $this->ensureAdmin($request)) {
+            return $forbidden;
+        }
+
         $crop = Crop::find($id);
 
         if (! $crop) {
@@ -116,5 +127,17 @@ class CropController extends Controller
             'status' => 'success',
             'message' => 'លុបព័ត៌មានដំណាំបានជោគជ័យ',
         ], 200);
+    }
+
+    private function ensureAdmin(Request $request)
+    {
+        if ($request->user()?->role !== 'admin') {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'អ្នកមិនមានសិទ្ធិធ្វើសកម្មភាពនេះទេ',
+            ], 403);
+        }
+
+        return null;
     }
 }
