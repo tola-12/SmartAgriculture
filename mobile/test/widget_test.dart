@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mobile/main.dart';
 import 'package:mobile/models/crop_model.dart';
 import 'package:mobile/repositories/crop_repository.dart';
@@ -21,12 +22,20 @@ class _FakeCropRepository extends CropRepository {
         descriptionKh: 'ដំណាំស្រូវកម្ពុជា',
         isVerified: true,
       ),
+      CropModel(
+        id: 2,
+        nameEn: 'Tomato',
+        nameKh: 'ប៉េងប៉ោះ',
+        scientificName: 'Solanum lycopersicum',
+        descriptionKh: 'ដំណាំបន្លែផ្លែ',
+        isVerified: false,
+      ),
     ];
   }
 }
 
 void main() {
-  testWidgets('SmartAgricultureApp renders crop list from repository', (
+  testWidgets('SmartAgricultureApp renders and filters crops by search query', (
     WidgetTester tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
@@ -42,6 +51,21 @@ void main() {
 
     expect(find.text('ព័ត៌មានដំណាំកសិកម្ម (Smart Agri)'), findsOneWidget);
     expect(find.text('ស្រូវ (Rice)'), findsOneWidget);
+    expect(find.text('ប៉េងប៉ោះ (Tomato)'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'Tomato');
+    await tester.pump();
+    expect(find.text('ស្រូវ (Rice)'), findsNothing);
+    expect(find.text('ប៉េងប៉ោះ (Tomato)'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'NoSuchCrop');
+    await tester.pump();
+    expect(find.text('មិនមានដំណាំដែលត្រូវនឹងការស្វែងរកទេ។'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.clear));
+    await tester.pump();
+    expect(find.text('ស្រូវ (Rice)'), findsOneWidget);
+    expect(find.text('ប៉េងប៉ោះ (Tomato)'), findsOneWidget);
   });
 
   test('CropModel.fromJson parses nested guides, pests, and boolean flags', () {

@@ -25,12 +25,14 @@ class CropViewModel extends ChangeNotifier {
     }).toList();
   }
 
+  bool get hasCrops => _crops.isNotEmpty;
+  String get searchQuery => _searchQuery;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
   // ធ្វើបច្ចុប្បន្នភាពពាក្យស្វែងរក
   void setSearchQuery(String query) {
-    _searchQuery = query;
+    _searchQuery = query.trim();
     notifyListeners();
   }
 

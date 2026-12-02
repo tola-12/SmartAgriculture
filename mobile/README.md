@@ -9,7 +9,7 @@ Developed as a Senior Year 4 Information Technology project at the **National Un
 ## 🛠️ Tech Stack & Architecture
 
 - **Mobile Frontend:** Flutter (Dart 3.14), MVVM Architecture, `Provider` (State Management), `GoRouter` (Navigation), `Dio` (HTTP Client), `SharedPreferences` (Local Token Persistence).
-- **Backend API:** Laravel 12 (PHP 8.3), RESTful API, Laravel Sanctum (Bearer Token Authentication & Role-Based Access Control).
+- **Backend API:** Laravel 13 (PHP 8.3), RESTful API, Laravel Sanctum (Bearer Token Authentication & Role-Based Access Control).
 - **Database:** MySQL 8.4 (managed via ServBay & TablePlus).
 
 ---
@@ -18,7 +18,7 @@ Developed as a Senior Year 4 Information Technology project at the **National Un
 
 ```text
 SmartAgriculture/
-├── backend/                  # Laravel 12 REST API
+├── backend/                  # Laravel 13 REST API
 │   ├── app/
 │   │   ├── Http/Controllers/Api/
 │   │   │   ├── AuthController.php
@@ -35,14 +35,12 @@ SmartAgriculture/
 ├── mobile/                   # Flutter MVVM Mobile App
 │   └── lib/
 │       ├── models/           # CropModel, UserModel, CultivationGuideModel, PestDiseaseModel
-│       ├── services/         # ApiService (Dio + Interceptor Headers)
+│       ├── services/         # ApiService (Dio + Token Header)
 │       ├── repositories/     # CropRepository (Error Handling & Data Mapping)
 │       ├── viewmodels/       # AuthViewModel, CropViewModel (ChangeNotifier)
 │       ├── views/            # CropListScreen, CropDetailScreen, CropFormScreen, LoginScreen
 │       └── main.dart         # MultiProvider & GoRouter Configuration
-├── database/
-│   └── schema.sql            # Exported MySQL Database Structure
+├── database/                 # Reserved for database exports/scripts
 └── docs/
     └── API_Documentation.md  # RESTful API Endpoints Specification
-
-    
+```

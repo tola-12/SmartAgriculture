@@ -13,6 +13,8 @@ class CropListScreen extends StatefulWidget {
 }
 
 class _CropListScreenState extends State<CropListScreen> {
+  final TextEditingController _searchController = TextEditingController();
+
   @override
   void initState() {
     super.initState();
@@ -20,6 +22,12 @@ class _CropListScreenState extends State<CropListScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<CropViewModel>().fetchCrops();
     });
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   @override
@@ -59,12 +67,12 @@ class _CropListScreenState extends State<CropListScreen> {
       body: Consumer<CropViewModel>(
         builder: (context, viewModel, child) {
           // 1. បង្ហាញ Loading State
-          if (viewModel.isLoading && viewModel.crops.isEmpty) {
+          if (viewModel.isLoading && !viewModel.hasCrops) {
             return const Center(child: CircularProgressIndicator());
           }
 
           // 2. បង្ហាញ Error State + ប៊ូតុងព្យាយាមម្តងទៀត
-          if (viewModel.errorMessage != null && viewModel.crops.isEmpty) {
+          if (viewModel.errorMessage != null && !viewModel.hasCrops) {
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(20.0),
@@ -90,62 +98,106 @@ class _CropListScreenState extends State<CropListScreen> {
             );
           }
 
-          // 3. បង្ហាញបញ្ជីដំណាំ (List of Crops)
-          if (viewModel.crops.isEmpty) {
+          // 3. បង្ហាញពេលមិនទាន់មានទិន្នន័យ
+          if (!viewModel.hasCrops) {
             return const Center(child: Text('មិនទាន់មានទិន្នន័យដំណាំនៅឡើយទេ។'));
           }
 
-          return ListView.builder(
-            padding: const EdgeInsets.all(12),
-            itemCount: viewModel.crops.length,
-            itemBuilder: (context, index) {
-              final crop = viewModel.crops[index];
-              return Card(
-                elevation: 2,
-                margin: const EdgeInsets.only(bottom: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: ListTile(
-                  contentPadding: const EdgeInsets.all(16),
-                  leading: CircleAvatar(
-                    backgroundColor: Colors.green.shade100,
-                    child: Icon(Icons.eco, color: Colors.green.shade800),
-                  ),
-                  title: Text(
-                    '${crop.nameKh} (${crop.nameEn})',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 18,
+          // 4. បង្ហាញប្រអប់ស្វែងរក និងបញ្ជីដំណាំ
+          return Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+                child: TextField(
+                  controller: _searchController,
+                  onChanged: viewModel.setSearchQuery,
+                  decoration: InputDecoration(
+                    hintText: 'ស្វែងរកដំណាំ (ឧ. ស្រូវ, Rice)...',
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: viewModel.searchQuery.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(Icons.clear),
+                            onPressed: () {
+                              _searchController.clear();
+                              viewModel.setSearchQuery('');
+                            },
+                          )
+                        : null,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
                     ),
                   ),
-                  subtitle: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (crop.scientificName != null)
-                        Text(
-                          crop.scientificName!,
-                          style: TextStyle(
-                            fontStyle: FontStyle.italic,
-                            color: Colors.grey.shade600,
-                          ),
-                        ),
-                      const SizedBox(height: 6),
-                      Text(
-                        crop.descriptionKh,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
-                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                  onTap: () {
-                    // ប្តូរទៅអេក្រង់មើលព័ត៌មានលម្អិត
-                    context.push('/crop-detail', extra: crop);
-                  },
                 ),
-              );
-            },
+              ),
+              Expanded(
+                child: viewModel.crops.isEmpty
+                    ? const Center(
+                        child: Text('មិនមានដំណាំដែលត្រូវនឹងការស្វែងរកទេ។'),
+                      )
+                    : ListView.builder(
+                        padding: const EdgeInsets.all(12),
+                        itemCount: viewModel.crops.length,
+                        itemBuilder: (context, index) {
+                          final crop = viewModel.crops[index];
+                          return Card(
+                            elevation: 2,
+                            margin: const EdgeInsets.only(bottom: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: ListTile(
+                              contentPadding: const EdgeInsets.all(16),
+                              leading: CircleAvatar(
+                                backgroundColor: Colors.green.shade100,
+                                child: Icon(
+                                  Icons.eco,
+                                  color: Colors.green.shade800,
+                                ),
+                              ),
+                              title: Text(
+                                '${crop.nameKh} (${crop.nameEn})',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 18,
+                                ),
+                              ),
+                              subtitle: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  if (crop.scientificName != null)
+                                    Text(
+                                      crop.scientificName!,
+                                      style: TextStyle(
+                                        fontStyle: FontStyle.italic,
+                                        color: Colors.grey.shade600,
+                                      ),
+                                    ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    crop.descriptionKh,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ],
+                              ),
+                              trailing: const Icon(
+                                Icons.arrow_forward_ios,
+                                size: 16,
+                              ),
+                              onTap: () {
+                                // ប្តូរទៅអេក្រង់មើលព័ត៌មានលម្អិត
+                                context.push('/crop-detail', extra: crop);
+                              },
+                            ),
+                          );
+                        },
+                      ),
+              ),
+            ],
           );
         },
       ),
