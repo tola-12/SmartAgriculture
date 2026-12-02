@@ -11,17 +11,34 @@ class CropViewModel extends ChangeNotifier {
   List<CropModel> _crops = [];
   bool _isLoading = false;
   String? _errorMessage;
+  String _searchQuery = '';
 
-  // Getters សម្រាប់ឱ្យ UI ទាញយកតម្លៃទៅបង្ហាញ
-  List<CropModel> get crops => _crops;
+  // Getters សម្រាប់ឱ្យ UI ទាញយកតម្លៃទៅបង្ហាញ (ច្រោះតាមពាក្យស្វែងរក)
+  List<CropModel> get crops {
+    if (_searchQuery.isEmpty) {
+      return _crops;
+    }
+    return _crops.where((crop) {
+      final query = _searchQuery.toLowerCase();
+      return crop.nameKh.toLowerCase().contains(query) ||
+          crop.nameEn.toLowerCase().contains(query);
+    }).toList();
+  }
+
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
+
+  // ធ្វើបច្ចុប្បន្នភាពពាក្យស្វែងរក
+  void setSearchQuery(String query) {
+    _searchQuery = query;
+    notifyListeners();
+  }
 
   // 1. ទាញយកបញ្ជីដំណាំទាំងអស់
   Future<void> fetchCrops() async {
     _isLoading = true;
     _errorMessage = null;
-    notifyListeners(); // ប្រាប់ UI ឱ្យបង្ហាញ Loading
+    notifyListeners();
 
     try {
       _crops = await _repository.getAllCrops();
@@ -29,7 +46,7 @@ class CropViewModel extends ChangeNotifier {
       _errorMessage = e.toString();
     } finally {
       _isLoading = false;
-      notifyListeners(); // ប្រាប់ UI ឱ្យបិទ Loading និងបង្ហាញទិន្នន័យ ឬ Error
+      notifyListeners();
     }
   }
 
@@ -41,7 +58,7 @@ class CropViewModel extends ChangeNotifier {
 
     try {
       final newCrop = await _repository.createCrop(crop);
-      _crops.add(newCrop); // បន្ថែមចូលក្នុង List ភ្លាមៗដោយមិនបាច់ Reload ទាំងអស់
+      _crops.add(newCrop);
       return true;
     } catch (e) {
       _errorMessage = e.toString();
