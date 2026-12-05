@@ -1,5 +1,5 @@
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../models/crop_model.dart';
@@ -19,6 +19,7 @@ class _CropFormScreenState extends State<CropFormScreen> {
   late TextEditingController _nameEnController;
   late TextEditingController _nameKhController;
   late TextEditingController _scientificNameController;
+  late TextEditingController _imageUrlController;
   late TextEditingController _descriptionKhController;
   late TextEditingController _sourceNameController;
   bool _isVerified = false;
@@ -33,6 +34,7 @@ class _CropFormScreenState extends State<CropFormScreen> {
     _nameKhController = TextEditingController(text: crop?.nameKh ?? '');
     _scientificNameController =
         TextEditingController(text: crop?.scientificName ?? '');
+    _imageUrlController = TextEditingController(text: crop?.imageUrl ?? '');
     _descriptionKhController =
         TextEditingController(text: crop?.descriptionKh ?? '');
     _sourceNameController = TextEditingController(
@@ -46,6 +48,7 @@ class _CropFormScreenState extends State<CropFormScreen> {
     _nameEnController.dispose();
     _nameKhController.dispose();
     _scientificNameController.dispose();
+    _imageUrlController.dispose();
     _descriptionKhController.dispose();
     _sourceNameController.dispose();
     super.dispose();
@@ -61,8 +64,10 @@ class _CropFormScreenState extends State<CropFormScreen> {
       scientificName: _scientificNameController.text.trim().isEmpty
           ? null
           : _scientificNameController.text.trim(),
+      imageUrl: _imageUrlController.text.trim().isEmpty
+          ? null
+          : _imageUrlController.text.trim(),
       descriptionKh: _descriptionKhController.text.trim(),
-      imageUrl: widget.existingCrop?.imageUrl,
       sourceName: _sourceNameController.text.trim().isEmpty
           ? 'Synthetic Sample Data'
           : _sourceNameController.text.trim(),
@@ -103,6 +108,7 @@ class _CropFormScreenState extends State<CropFormScreen> {
   @override
   Widget build(BuildContext context) {
     final isLoading = context.watch<CropViewModel>().isLoading;
+    final previewUrl = _imageUrlController.text.trim();
 
     return Scaffold(
       appBar: AppBar(
@@ -132,7 +138,7 @@ class _CropFormScreenState extends State<CropFormScreen> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    validator: (value) => (value == null || value.trim().isEmpty)
+                    validator: (v) => (v == null || v.trim().isEmpty)
                         ? 'សូមបញ្ចូលឈ្មោះដំណាំជាភាសាខ្មែរ'
                         : null,
                   ),
@@ -146,7 +152,7 @@ class _CropFormScreenState extends State<CropFormScreen> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    validator: (value) => (value == null || value.trim().isEmpty)
+                    validator: (v) => (v == null || v.trim().isEmpty)
                         ? 'សូមបញ្ចូលឈ្មោះដំណាំជាភាសាអង់គ្លេស'
                         : null,
                   ),
@@ -155,12 +161,46 @@ class _CropFormScreenState extends State<CropFormScreen> {
                     controller: _scientificNameController,
                     decoration: InputDecoration(
                       labelText: 'ឈ្មោះវិទ្យាសាស្ត្រ (ស្រេចចិត្ត)',
-                      hintText: 'ឧ. Oryza sativa',
+                      hintText: 'ឧ. Zea mays',
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
                   ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: _imageUrlController,
+                    onChanged: (_) => setState(() {}),
+                    decoration: InputDecoration(
+                      labelText: 'តំណភ្ជាប់រូបភាពដំណាំ (Image URL - ស្រេចចិត្ត)',
+                      hintText: 'https://example.com/corn.jpg',
+                      prefixIcon: const Icon(Icons.image_outlined),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                  if (previewUrl.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Image.network(
+                        previewUrl,
+                        height: 130,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => Container(
+                          height: 60,
+                          color: Colors.red.shade50,
+                          alignment: Alignment.center,
+                          child: Text(
+                            'មិនអាចបង្ហាញរូបភាពពី URL នេះបានទេ',
+                            style: TextStyle(color: Colors.red.shade700, fontSize: 12),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 16),
                   TextFormField(
                     controller: _descriptionKhController,
@@ -172,7 +212,7 @@ class _CropFormScreenState extends State<CropFormScreen> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    validator: (value) => (value == null || value.trim().isEmpty)
+                    validator: (v) => (v == null || v.trim().isEmpty)
                         ? 'សូមបញ្ចូលសេចក្តីពិពណ៌នា'
                         : null,
                   ),
@@ -223,9 +263,7 @@ class _CropFormScreenState extends State<CropFormScreen> {
                             )
                           : const Icon(Icons.save_outlined),
                       label: Text(
-                        _isEditing
-                            ? 'រក្សាទុកការកែប្រែ'
-                            : 'រក្សាទុកដំណាំថ្មី',
+                        _isEditing ? 'រក្សាទុកការកែប្រែ' : 'រក្សាទុកដំណាំថ្មី',
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,

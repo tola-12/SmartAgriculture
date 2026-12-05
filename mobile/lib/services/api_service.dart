@@ -52,4 +52,8 @@ class ApiService {
   Future<Response> delete(String endpoint) async {
     return await _dio.delete(endpoint);
   }
+
+  Future<Response> patch(String path, [dynamic data]) async {
+  return await _dio.patch(path, data: data);
+}
 }

@@ -2,10 +2,45 @@ import 'package:flutter/foundation.dart';
 import '../models/crop_model.dart';
 import '../repositories/crop_repository.dart';
 
+import '../services/offline_cache_service.dart';
+
 class CropViewModel extends ChangeNotifier {
   final CropRepository _repository;
 
-  CropViewModel(this._repository);
+  final OfflineCacheService _cacheService = OfflineCacheService();
+List<CropModel> _savedCrops = [];
+List<CropModel> get savedCrops => _savedCrops;
+
+Future<void> loadSavedCrops() async {
+  _savedCrops = await _cacheService.getSavedCrops();
+  notifyListeners();
+}
+
+bool isCropBookmarked(int? cropId) {
+  if (cropId == null) return false;
+  return _savedCrops.any((c) => c.id == cropId);
+}
+
+Future<bool> toggleBookmark(CropModel crop) async {
+  if (crop.id == null) return false;
+  if (isCropBookmarked(crop.id)) {
+    await _cacheService.removeSavedCrop(crop.id!);
+    await loadSavedCrops();
+    return false;
+  } else {
+    CropModel fullCrop = crop;
+    try {
+      fullCrop = await _repository.getCropDetail(crop.id!);
+    } catch (_) {}
+    await _cacheService.saveOrUpdateOfflineCrop(fullCrop);
+    await loadSavedCrops();
+    return true;
+  }
+}
+
+  CropViewModel(this._repository) {
+    loadSavedCrops();
+  }
 
   // State variables
   List<CropModel> _crops = [];
@@ -120,5 +155,41 @@ class CropViewModel extends ChangeNotifier {
       _errorMessage = e.toString();
       return null;
     }
+  }
+
+  Future<CropModel> fetchCropDetailStrict(int id) {
+    return _repository.getCropDetail(id);
+  }
+
+  Future<void> saveCultivationGuide({
+    int? guideId,
+    required int cropId,
+    required Map<String, dynamic> data,
+  }) async {
+    if (guideId != null) {
+      await _repository.updateCultivationGuide(guideId, data);
+    } else {
+      await _repository.addCultivationGuide(cropId, data);
+    }
+  }
+
+  Future<void> deleteCultivationGuide(int guideId) {
+    return _repository.deleteCultivationGuide(guideId);
+  }
+
+  Future<void> savePestDisease({
+    int? pestId,
+    required int cropId,
+    required Map<String, dynamic> data,
+  }) async {
+    if (pestId != null) {
+      await _repository.updatePestDisease(pestId, data);
+    } else {
+      await _repository.addPestDisease(cropId, data);
+    }
+  }
+
+  Future<void> deletePestDisease(int pestId) {
+    return _repository.deletePestDisease(pestId);
   }
 }

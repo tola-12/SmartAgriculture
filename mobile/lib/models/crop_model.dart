@@ -1,12 +1,14 @@
 class CultivationGuideModel {
-  final int id;
+  final int? id;
+  final int? cropId;
   final String stageNameKh;
   final int stepOrder;
   final String instructionsKh;
   final int? durationDays;
 
   CultivationGuideModel({
-    required this.id,
+    this.id,
+    this.cropId,
     required this.stageNameKh,
     required this.stepOrder,
     required this.instructionsKh,
@@ -16,16 +18,29 @@ class CultivationGuideModel {
   factory CultivationGuideModel.fromJson(Map<String, dynamic> json) {
     return CultivationGuideModel(
       id: json['id'],
+      cropId: json['crop_id'],
       stageNameKh: json['stage_name_kh'] ?? '',
       stepOrder: json['step_order'] ?? 1,
       instructionsKh: json['instructions_kh'] ?? '',
       durationDays: json['duration_days'],
     );
   }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'crop_id': cropId,
+      'stage_name_kh': stageNameKh,
+      'step_order': stepOrder,
+      'instructions_kh': instructionsKh,
+      'duration_days': durationDays,
+    };
+  }
 }
 
 class PestDiseaseModel {
-  final int id;
+  final int? id;
+  final int? cropId;
   final String nameKh;
   final String type;
   final String symptomsKh;
@@ -33,7 +48,8 @@ class PestDiseaseModel {
   final String treatmentKh;
 
   PestDiseaseModel({
-    required this.id,
+    this.id,
+    this.cropId,
     required this.nameKh,
     required this.type,
     required this.symptomsKh,
@@ -44,12 +60,25 @@ class PestDiseaseModel {
   factory PestDiseaseModel.fromJson(Map<String, dynamic> json) {
     return PestDiseaseModel(
       id: json['id'],
+      cropId: json['crop_id'],
       nameKh: json['name_kh'] ?? '',
-      type: json['type'] ?? 'disease',
+      type: json['type'] ?? 'pest',
       symptomsKh: json['symptoms_kh'] ?? '',
       preventionKh: json['prevention_kh'] ?? '',
       treatmentKh: json['treatment_kh'] ?? '',
     );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'crop_id': cropId,
+      'name_kh': nameKh,
+      'type': type,
+      'symptoms_kh': symptomsKh,
+      'prevention_kh': preventionKh,
+      'treatment_kh': treatmentKh,
+    };
   }
 }
 
@@ -87,7 +116,7 @@ class CropModel {
       descriptionKh: json['description_kh'] ?? '',
       imageUrl: json['image_url'],
       sourceName: json['source_name'] ?? 'Synthetic Sample Data',
-      isVerified: json['is_verified'] == 1 || json['is_verified'] == true,
+      isVerified: json['is_verified'] == true || json['is_verified'] == 1,
       cultivationGuides: (json['cultivation_guides'] as List<dynamic>?)
               ?.map((e) => CultivationGuideModel.fromJson(e))
               .toList() ??
@@ -101,6 +130,7 @@ class CropModel {
 
   Map<String, dynamic> toJson() {
     return {
+      'id': id,
       'name_en': nameEn,
       'name_kh': nameKh,
       'scientific_name': scientificName,
@@ -108,6 +138,8 @@ class CropModel {
       'image_url': imageUrl,
       'source_name': sourceName,
       'is_verified': isVerified,
+      'cultivation_guides': cultivationGuides.map((g) => g.toJson()).toList(),
+      'pests_diseases': pestsDiseases.map((p) => p.toJson()).toList(),
     };
   }
 }

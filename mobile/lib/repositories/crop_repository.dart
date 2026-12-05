@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import '../models/crop_model.dart';
 import '../services/api_service.dart';
@@ -11,7 +13,6 @@ class CropRepository {
   Future<List<CropModel>> getAllCrops() async {
     try {
       final response = await _apiService.get('/crops');
-      // ទិន្នន័យពី Laravel ស្ថិតក្នុង key 'data'
       final List<dynamic> dataList = response.data['data'];
       return dataList.map((json) => CropModel.fromJson(json)).toList();
     } on DioException catch (e) {
@@ -48,17 +49,6 @@ class CropRepository {
     }
   }
 
-  // បំប្លែង DioException ទៅជាសារ Error ងាយយល់ (បំពេញតាមលក្ខខណ្ឌ Assignment)
-  String _handleDioError(DioException e) {
-    if (e.type == DioExceptionType.connectionTimeout ||
-        e.type == DioExceptionType.connectionError) {
-      return 'មិនអាចភ្ជាប់ទៅកាន់ Server បានទេ។ សូមពិនិត្យមើល Laravel Server ឬការភ្ជាប់អ៊ីនធឺណិត។';
-    } else if (e.response != null) {
-      return e.response?.data['message'] ?? 'មានបញ្ហាពី Server (${e.response?.statusCode})';
-    }
-    return 'មានបញ្ហាមិនរំពឹងទុកបានកើតឡើង។';
-  }
-
   // ទាញយកព័ត៌មានលម្អិតដំណាំមួយ (រួមទាំងដំណាក់កាលដាំដុះ និងជំងឺ)
   Future<CropModel> getCropDetail(int id) async {
     try {
@@ -67,5 +57,85 @@ class CropRepository {
     } on DioException catch (e) {
       throw _handleDioError(e);
     }
+  }
+
+  // --- Cultivation Guides CRUD (Admin) ---
+  Future<void> addCultivationGuide(int cropId, Map<String, dynamic> data) async {
+    try {
+      await _apiService.post('/crops/$cropId/guides', data);
+    } on DioException catch (e) {
+      throw _handleDioError(e);
+    }
+  }
+
+  Future<void> updateCultivationGuide(int guideId, Map<String, dynamic> data) async {
+    try {
+      await _apiService.put('/guides/$guideId', data);
+    } on DioException catch (e) {
+      throw _handleDioError(e);
+    }
+  }
+
+  Future<void> deleteCultivationGuide(int guideId) async {
+    try {
+      await _apiService.delete('/guides/$guideId');
+    } on DioException catch (e) {
+      throw _handleDioError(e);
+    }
+  }
+
+  // --- Pests & Diseases CRUD (Admin) ---
+  Future<void> addPestDisease(int cropId, Map<String, dynamic> data) async {
+    try {
+      await _apiService.post('/crops/$cropId/pests', data);
+    } on DioException catch (e) {
+      throw _handleDioError(e);
+    }
+  }
+
+  Future<void> updatePestDisease(int pestId, Map<String, dynamic> data) async {
+    try {
+      await _apiService.put('/pests/$pestId', data);
+    } on DioException catch (e) {
+      throw _handleDioError(e);
+    }
+  }
+
+  Future<void> deletePestDisease(int pestId) async {
+    try {
+      await _apiService.delete('/pests/$pestId');
+    } on DioException catch (e) {
+      throw _handleDioError(e);
+    }
+  }
+
+  // --- Admin User Role Management ---
+  Future<List<Map<String, dynamic>>> getAllUsers() async {
+    try {
+      final response = await _apiService.get('/admin/users');
+      final list = response.data['data'] as List<dynamic>;
+      return list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    } on DioException catch (e) {
+      throw _handleDioError(e);
+    }
+  }
+
+  Future<void> updateUserRole(int userId, String role) async {
+    try {
+      await _apiService.patch('/admin/users/$userId/role', {'role': role});
+    } on DioException catch (e) {
+      throw _handleDioError(e);
+    }
+  }
+
+  // បំប្លែង DioException ទៅជាសារ Error ងាយយល់
+  String _handleDioError(DioException e) {
+    if (e.type == DioExceptionType.connectionTimeout ||
+        e.type == DioExceptionType.connectionError) {
+      return 'មិនអាចភ្ជាប់ទៅកាន់ Server បានទេ។ សូមពិនិត្យមើល Laravel Server ឬការភ្ជាប់អ៊ីនធឺណិត។';
+    } else if (e.response != null) {
+      return e.response?.data['message'] ?? 'មានបញ្ហាពី Server (${e.response?.statusCode})';
+    }
+    return 'មានបញ្ហាមិនរំពឹងទុកបានកើតឡើង។';
   }
 }
