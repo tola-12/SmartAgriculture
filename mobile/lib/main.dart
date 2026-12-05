@@ -1,4 +1,5 @@
 import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -20,8 +21,14 @@ void main() {
 final GoRouter _router = GoRouter(
   initialLocation: '/',
   routes: [
-    GoRoute(path: '/', builder: (context, state) => const CropListScreen()),
-    GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
+    GoRoute(
+      path: '/',
+      builder: (context, state) => const CropListScreen(),
+    ),
+    GoRoute(
+      path: '/login',
+      builder: (context, state) => const LoginScreen(),
+    ),
     GoRoute(
       path: '/crop-detail',
       builder: (context, state) {
@@ -60,6 +67,18 @@ class SmartAgricultureApp extends StatelessWidget {
     final apiService = ApiService();
     final cropRepository = CropRepository(apiService);
 
+    final baseTheme = ThemeData(
+      useMaterial3: true,
+      fontFamily: GoogleFonts.notoSansKhmer().fontFamily,
+      scaffoldBackgroundColor: const Color(0xFFF6F8F5), // Soft warm off-white
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: const Color(0xFF1B5E20), // Deep Forest Green
+        primary: const Color(0xFF1B5E20),
+        secondary: const Color(0xFF2E7D32),
+        surface: Colors.white,
+      ),
+    );
+
     return MultiProvider(
       providers: [
         ChangeNotifierProvider<AuthViewModel>(
@@ -72,9 +91,15 @@ class SmartAgricultureApp extends StatelessWidget {
       child: MaterialApp.router(
         title: 'Smart Agriculture',
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
-          useMaterial3: true,
+        theme: baseTheme.copyWith(
+          cardTheme: CardThemeData(
+            elevation: 0,
+            color: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(color: Colors.grey.shade200),
+            ),
+          ),
         ),
         routerConfig: _router,
       ),

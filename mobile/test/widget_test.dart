@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile/main.dart';
 import 'package:mobile/models/crop_model.dart';
@@ -35,6 +36,10 @@ class _FakeCropRepository extends CropRepository {
 }
 
 void main() {
+  setUpAll(() {
+    GoogleFonts.config.allowRuntimeFetching = false;
+  });
+
   testWidgets('SmartAgricultureApp renders and filters crops by search query', (
     WidgetTester tester,
   ) async {
@@ -49,7 +54,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('ព័ត៌មានដំណាំកសិកម្ម (Smart Agri)'), findsOneWidget);
+    expect(find.text('Smart Agri Cambodia'), findsOneWidget);
     expect(find.text('ស្រូវ (Rice)'), findsOneWidget);
     expect(find.text('ប៉េងប៉ោះ (Tomato)'), findsOneWidget);
 
@@ -60,7 +65,7 @@ void main() {
 
     await tester.enterText(find.byType(TextField), 'NoSuchCrop');
     await tester.pump();
-    expect(find.text('មិនមានដំណាំដែលត្រូវនឹងការស្វែងរកទេ។'), findsOneWidget);
+    expect(find.text('រកមិនឃើញទិន្នន័យដំណាំទេ។'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.clear));
     await tester.pump();
