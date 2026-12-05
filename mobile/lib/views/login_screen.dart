@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+
 import '../viewmodels/auth_viewmodel.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -16,7 +17,8 @@ class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
 
-  bool _isLoginMode = true; // true = Login, false = Register
+  bool _isRegisterMode = false;
+  bool _obscurePassword = true;
 
   @override
   void dispose() {
@@ -32,36 +34,36 @@ class _LoginScreenState extends State<LoginScreen> {
     final authVM = context.read<AuthViewModel>();
     bool success;
 
-    if (_isLoginMode) {
-      success = await authVM.login(
-        _emailController.text.trim(),
-        _passwordController.text,
-      );
-    } else {
+    if (_isRegisterMode) {
       success = await authVM.register(
         name: _nameController.text.trim(),
         email: _emailController.text.trim(),
         password: _passwordController.text,
       );
+    } else {
+      success = await authVM.login(
+        _emailController.text.trim(),
+        _passwordController.text,
+      );
     }
 
-    if (!mounted) return;
-
-    if (success) {
+    if (success && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            _isLoginMode ? 'ចូលប្រើប្រាស់បានជោគជ័យ!' : 'ចុះឈ្មោះគណនីបានជោគជ័យ!',
+            _isRegisterMode
+                ? 'ចុះឈ្មោះគណនីបានជោគជ័យ!'
+                : 'ចូលប្រើប្រាស់បានជោគជ័យ!',
           ),
-          backgroundColor: Colors.green,
+          backgroundColor: const Color(0xFF1B5E20),
         ),
       );
-      context.go('/'); // ត្រឡប់ទៅអេក្រង់ដើម
-    } else {
+      context.go('/');
+    } else if (mounted && authVM.errorMessage != null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(authVM.errorMessage ?? 'មានបញ្ហាក្នុងការចូលប្រើប្រាស់'),
-          backgroundColor: Colors.red,
+          content: Text(authVM.errorMessage!),
+          backgroundColor: Colors.red.shade700,
         ),
       );
     }
@@ -69,101 +71,166 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isLoading = context.watch<AuthViewModel>().isLoading;
+    final authVM = context.watch<AuthViewModel>();
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_isLoginMode ? 'ចូលប្រើប្រាស់ (Login)' : 'ចុះឈ្មោះគណនីថ្មី'),
-        backgroundColor: Colors.blue.shade800,
+        title: Text(
+          _isRegisterMode ? 'ចុះឈ្មោះគណនីថ្មី' : 'ចូលប្រើប្រាស់ (Login)',
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
+        backgroundColor: const Color(0xFF1B5E20),
         foregroundColor: Colors.white,
-        
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Icon(Icons.agriculture, size: 72, color: Colors.green.shade700),
-              const SizedBox(height: 16),
-              Text(
-                _isLoginMode ? 'ស្វាគមន៍មកកាន់ Smart Agri' : 'បង្កើតគណនីថ្មី',
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 24),
+      body: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Card(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFE8F5E9),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.agriculture,
+                        size: 48,
+                        color: Color(0xFF1B5E20),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      _isRegisterMode
+                          ? 'បង្កើតគណនី Smart Agri'
+                          : 'ស្វាគមន៍មកកាន់ Smart Agri',
+                      style: const TextStyle(
+                        fontSize: 21,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      _isRegisterMode
+                          ? 'បំពេញព័ត៌មានខាងក្រោមដើម្បីចាប់ផ្តើម'
+                          : 'បញ្ចូលអ៊ីមែល និងពាក្យសម្ងាត់របស់អ្នក',
+                      style: TextStyle(color: Colors.grey.shade600),
+                    ),
+                    const SizedBox(height: 24),
 
-              // បង្ហាញប្រអប់ឈ្មោះ តែពេល Register ប៉ុណ្ណោះ
-              if (!_isLoginMode) ...[
-                TextFormField(
-                  controller: _nameController,
-                  decoration: const InputDecoration(
-                    labelText: 'ឈ្មោះពេញ *',
-                    prefixIcon: Icon(Icons.person),
-                    border: OutlineInputBorder(),
-                  ),
-                  validator: (val) =>
-                      val == null || val.trim().isEmpty ? 'សូមបញ្ចូលឈ្មោះ' : null,
-                ),
-                const SizedBox(height: 16),
-              ],
-
-              TextFormField(
-                controller: _emailController,
-                keyboardType: TextInputType.emailAddress,
-                decoration: const InputDecoration(
-                  labelText: 'អ៊ីមែល (Email) *',
-                  prefixIcon: Icon(Icons.email),
-                  border: OutlineInputBorder(),
-                ),
-                validator: (val) =>
-                    val == null || !val.contains('@') ? 'សូមបញ្ចូលអ៊ីមែលឱ្យបានត្រឹមត្រូវ' : null,
-              ),
-              const SizedBox(height: 16),
-
-              TextFormField(
-                controller: _passwordController,
-                obscureText: true,
-                decoration: const InputDecoration(
-                  labelText: 'ពាក្យសម្ងាត់ (Password) *',
-                  prefixIcon: Icon(Icons.lock),
-                  border: OutlineInputBorder(),
-                ),
-                validator: (val) =>
-                    val == null || val.length < 6 ? 'ពាក្យសម្ងាត់ត្រូវមានយ៉ាងតិច ៦ តួអក្សរ' : null,
-              ),
-              const SizedBox(height: 24),
-
-              SizedBox(
-                height: 50,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.blue.shade800,
-                    foregroundColor: Colors.white,
-                  ),
-                  onPressed: isLoading ? null : _submit,
-                  child: isLoading
-                      ? const CircularProgressIndicator(color: Colors.white)
-                      : Text(
-                          _isLoginMode ? 'ចូលប្រើប្រាស់' : 'ចុះឈ្មោះ',
-                          style: const TextStyle(fontSize: 16),
+                    if (_isRegisterMode) ...[
+                      TextFormField(
+                        controller: _nameController,
+                        decoration: InputDecoration(
+                          labelText: 'ឈ្មោះពេញ (Full Name) *',
+                          prefixIcon: const Icon(Icons.person_outline),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                         ),
-                ),
-              ),
-              const SizedBox(height: 12),
+                        validator: (v) => (v == null || v.trim().isEmpty)
+                            ? 'សូមបញ្ចូលឈ្មោះរបស់អ្នក'
+                            : null,
+                      ),
+                      const SizedBox(height: 16),
+                    ],
 
-              TextButton(
-                onPressed: () {
-                  setState(() => _isLoginMode = !_isLoginMode);
-                },
-                child: Text(
-                  _isLoginMode
-                      ? 'មិនទាន់មានគណនីមែនទេ? ចុះឈ្មោះនៅទីនេះ'
-                      : 'មានគណនីរួចហើយ? ចូលប្រើប្រាស់នៅទីនេះ',
+                    TextFormField(
+                      controller: _emailController,
+                      keyboardType: TextInputType.emailAddress,
+                      decoration: InputDecoration(
+                        labelText: 'អ៊ីមែល (Email) *',
+                        prefixIcon: const Icon(Icons.email_outlined),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      validator: (v) => (v == null || !v.contains('@'))
+                          ? 'សូមបញ្ចូលអ៊ីមែលឱ្យបានត្រឹមត្រូវ'
+                          : null,
+                    ),
+                    const SizedBox(height: 16),
+
+                    TextFormField(
+                      controller: _passwordController,
+                      obscureText: _obscurePassword,
+                      decoration: InputDecoration(
+                        labelText: 'ពាក្យសម្ងាត់ (Password) *',
+                        prefixIcon: const Icon(Icons.lock_outline),
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            _obscurePassword
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility_outlined,
+                          ),
+                          onPressed: () => setState(
+                            () => _obscurePassword = !_obscurePassword,
+                          ),
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      validator: (v) => (v == null || v.length < 6)
+                          ? 'ពាក្យសម្ងាត់ត្រូវមានយ៉ាងតិច ៦ តួអក្សរ'
+                          : null,
+                    ),
+
+                    const SizedBox(height: 24),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 50,
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF1B5E20),
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        onPressed: authVM.isLoading ? null : _submit,
+                        child: authVM.isLoading
+                            ? const SizedBox(
+                                height: 22,
+                                width: 22,
+                                child: CircularProgressIndicator(
+                                  color: Colors.white,
+                                  strokeWidth: 2.5,
+                                ),
+                              )
+                            : Text(
+                                _isRegisterMode ? 'ចុះឈ្មោះ' : 'ចូលប្រើប្រាស់',
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    TextButton(
+                      onPressed: () =>
+                          setState(() => _isRegisterMode = !_isRegisterMode),
+                      child: Text(
+                        _isRegisterMode
+                            ? 'មានគណនីរួចហើយមែនទេ? ចូលប្រើប្រាស់នៅទីនេះ'
+                            : 'មិនទាន់មានគណនីមែនទេ? ចុះឈ្មោះនៅទីនេះ',
+                        style: const TextStyle(
+                          color: Color(0xFF1B5E20),
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
+            ),
           ),
         ),
       ),
