@@ -68,3 +68,6 @@
 	</array>
 </dict>
 </plist>
+
+<key>NSPhotoLibraryUsageDescription</key>
+<string>Photo library access is required to select crop photos.</string>

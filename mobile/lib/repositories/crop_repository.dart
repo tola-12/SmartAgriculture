@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+
 import '../models/crop_model.dart';
 import '../services/api_service.dart';
 
@@ -60,7 +61,10 @@ class CropRepository {
   }
 
   // --- Cultivation Guides CRUD (Admin) ---
-  Future<void> addCultivationGuide(int cropId, Map<String, dynamic> data) async {
+  Future<void> addCultivationGuide(
+    int cropId,
+    Map<String, dynamic> data,
+  ) async {
     try {
       await _apiService.post('/crops/$cropId/guides', data);
     } on DioException catch (e) {
@@ -68,7 +72,10 @@ class CropRepository {
     }
   }
 
-  Future<void> updateCultivationGuide(int guideId, Map<String, dynamic> data) async {
+  Future<void> updateCultivationGuide(
+    int guideId,
+    Map<String, dynamic> data,
+  ) async {
     try {
       await _apiService.put('/guides/$guideId', data);
     } on DioException catch (e) {
@@ -134,8 +141,62 @@ class CropRepository {
         e.type == DioExceptionType.connectionError) {
       return 'មិនអាចភ្ជាប់ទៅកាន់ Server បានទេ។ សូមពិនិត្យមើល Laravel Server ឬការភ្ជាប់អ៊ីនធឺណិត។';
     } else if (e.response != null) {
-      return e.response?.data['message'] ?? 'មានបញ្ហាពី Server (${e.response?.statusCode})';
+      return e.response?.data['message'] ??
+          'មានបញ្ហាពី Server (${e.response?.statusCode})';
     }
     return 'មានបញ្ហាមិនរំពឹងទុកបានកើតឡើង។';
   }
+
+  // --- Seed Batch Traceability ---
+  Future verifySeedBatch(String batchCode) async {
+    try {
+      final response = await _apiService.get('/batches/verify/$batchCode');
+      return Map<String, dynamic>.from(response.data['data'] as Map);
+    } on DioException catch (e) {
+      throw _handleDioError(e);
+    }
+  }
+
+  Future<List> getAllSeedBatches() async {
+    try {
+      final response = await _apiService.get('/admin/batches');
+      final list = response.data['data'] as List<dynamic>;
+      return list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    } on DioException catch (e) {
+      throw _handleDioError(e);
+    }
+  }
+
+  Future<void> createSeedBatch(Map<String, dynamic> data) async {
+    try {
+      await _apiService.post('/admin/batches', data);
+    } on DioException catch (e) {
+      throw _handleDioError(e);
+    }
+  }
+
+  Future<void> deleteSeedBatch(int id) async {
+    try {
+      await _apiService.delete('/admin/batches/$id');
+    } on DioException catch (e) {
+      throw _handleDioError(e);
+    }
+  }
+
+  // --- Upload Crop Image (Admin) ---
+  Future<String> uploadCropImage(String filePath) async {
+    try {
+      final formData = FormData.fromMap({
+        'image': await MultipartFile.fromFile(
+          filePath,
+          filename: filePath.split('/').last,
+        ),
+      });
+      final response = await _apiService.post('/crops/upload-image', formData as Map<String, dynamic>?);
+      return response.data['image_url'] as String;
+    } on DioException catch (e) {
+      throw _handleDioError(e);
+    }
+  }
+
 }

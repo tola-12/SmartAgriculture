@@ -7,6 +7,8 @@ import '../services/offline_cache_service.dart';
 import '../viewmodels/auth_viewmodel.dart';
 import '../viewmodels/crop_viewmodel.dart';
 
+import '../widgets/farming_tools_sheet.dart';
+
 class CropDetailScreen extends StatefulWidget {
   final CropModel crop;
 
@@ -25,13 +27,45 @@ class _CropDetailScreenState extends State<CropDetailScreen> {
   bool _isUsingOfflineCache = false;
   Set<int> _completedSteps = {};
   String _pestFilter = 'all'; // 'all', 'pest', 'disease'
+  DateTime? _plantingDate;
 
   @override
   void initState() {
     super.initState();
     _currentCrop = widget.crop;
     _loadChecklist();
+    _loadPlantingDate();
     _fetchDetail();
+  }
+
+  Future<void> _loadPlantingDate() async {
+    if (widget.crop.id == null) return;
+    final dt = await _cacheService.getPlantingDate(widget.crop.id!);
+    if (mounted) setState(() => _plantingDate = dt);
+  }
+
+  Future<void> _pickPlantingDate() async {
+    if (_currentCrop.id == null) return;
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _plantingDate ?? now,
+      firstDate: DateTime(now.year - 2),
+      lastDate: DateTime(now.year + 2),
+    );
+    if (picked == null) return;
+    await _cacheService.savePlantingDate(_currentCrop.id!, picked);
+    if (mounted) setState(() => _plantingDate = picked);
+  }
+
+  Future<void> _clearPlantingDate() async {
+    if (_currentCrop.id == null) return;
+    await _cacheService.savePlantingDate(_currentCrop.id!, null);
+    if (mounted) setState(() => _plantingDate = null);
+  }
+
+  String _formatKhDate(DateTime date) {
+    return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
   }
 
 
@@ -416,9 +450,24 @@ class _CropDetailScreenState extends State<CropDetailScreen> {
                 ),
                 actions: [
                   IconButton(
+                    icon: const Icon(Icons.calculate_outlined),
+                    tooltip: 'គណនាគ្រាប់ពូជ & ជី',
+                    onPressed: () {
+                      showModalBottomSheet(
+                        context: context,
+                        isScrollControlled: true,
+                        shape: const RoundedRectangleBorder(
+                          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+                        ),
+                        builder: (_) => FarmingCalculatorSheet(cropNameKh: _currentCrop.nameKh),
+                      );
+                    },
+                  ),
+                  IconButton(
                     icon: Icon(
                       isBookmarked ? Icons.bookmark : Icons.bookmark_border,
                     ),
+                    
                     tooltip: isBookmarked ? 'ដកចេញពីរក្សាទុក' : 'រក្សាទុក Offline',
                     onPressed: () async {
                       final saved = await cropVM.toggleBookmark(_currentCrop);
@@ -518,6 +567,7 @@ class _CropDetailScreenState extends State<CropDetailScreen> {
                     Tab(text: 'សត្វល្អិត & ជំងឺ'),
                   ],
                 ),
+                
               ),
             ];
           },
@@ -710,6 +760,10 @@ class _CropDetailScreenState extends State<CropDetailScreen> {
     final doneCount = _currentCrop.cultivationGuides
         .where((g) => _completedSteps.contains(g.stepOrder))
         .length;
+    final totalDurationDays = _currentCrop.cultivationGuides.fold<int>(
+      0,
+      (sum, g) => sum + (g.durationDays ?? 0),
+    );
 
     return ListView.builder(
       padding: const EdgeInsets.all(16),
@@ -721,6 +775,8 @@ class _CropDetailScreenState extends State<CropDetailScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                _buildPlantingScheduleCard(totalDurationDays),
+                const SizedBox(height: 12),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -908,6 +964,60 @@ class _CropDetailScreenState extends State<CropDetailScreen> {
           ),
         );
       },
+    );
+    
+  }
+
+  Widget _buildPlantingScheduleCard(int totalDurationDays) {
+    final harvestDate = (_plantingDate != null && totalDurationDays > 0)
+        ? _plantingDate!.add(Duration(days: totalDurationDays))
+        : null;
+
+    return Card(
+      color: const Color(0xFFF1F8E9),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          children: [
+            const Icon(Icons.calendar_month, color: Color(0xFF1B5E20)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _plantingDate == null
+                        ? 'ថ្ងៃចាប់ផ្តើមដាំដុះ (មិនទាន់កំណត់)'
+                        : 'ថ្ងៃចាប់ផ្តើមដាំ៖ ${_formatKhDate(_plantingDate!)}',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13.5,
+                    ),
+                  ),
+                  if (harvestDate != null)
+                    Text(
+                      'រំពឹងប្រមូលផល៖ ${_formatKhDate(harvestDate)} ($totalDurationDays ថ្ងៃ)',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: Colors.grey.shade700,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            if (_plantingDate != null)
+              IconButton(
+                tooltip: 'លុបថ្ងៃដាំ',
+                icon: const Icon(Icons.close, size: 18),
+                onPressed: _clearPlantingDate,
+              ),
+            TextButton(
+              onPressed: _pickPlantingDate,
+              child: Text(_plantingDate == null ? 'កំណត់ថ្ងៃដាំ' : 'កែថ្ងៃ'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 

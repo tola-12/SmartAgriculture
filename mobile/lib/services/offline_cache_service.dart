@@ -72,4 +72,22 @@ class OfflineCacheService {
       current.map((e) => e.toString()).toList(),
     );
   }
+
+  static const String _plantingDatePrefix = 'crop_planting_date_';
+
+  Future<DateTime?> getPlantingDate(int cropId) async {
+    final prefs = await SharedPreferences.getInstance();
+    final iso = prefs.getString('$_plantingDatePrefix$cropId');
+    if (iso == null) return null;
+    return DateTime.tryParse(iso);
+  }
+
+  Future<void> savePlantingDate(int cropId, DateTime? date) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (date == null) {
+      await prefs.remove('$_plantingDatePrefix$cropId');
+    } else {
+      await prefs.setString('$_plantingDatePrefix$cropId', date.toIso8601String());
+    }
+  }
 }

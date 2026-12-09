@@ -1,8 +1,13 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../models/crop_model.dart';
+import '../repositories/crop_repository.dart';
+import '../services/api_service.dart';
 import '../viewmodels/crop_viewmodel.dart';
 
 class CropFormScreen extends StatefulWidget {
@@ -16,13 +21,18 @@ class CropFormScreen extends StatefulWidget {
 
 class _CropFormScreenState extends State<CropFormScreen> {
   final _formKey = GlobalKey<FormState>();
+  final ImagePicker _picker = ImagePicker();
+
   late TextEditingController _nameEnController;
   late TextEditingController _nameKhController;
   late TextEditingController _scientificNameController;
   late TextEditingController _imageUrlController;
   late TextEditingController _descriptionKhController;
   late TextEditingController _sourceNameController;
+
   bool _isVerified = false;
+  bool _isUploadingImage = false;
+  File? _selectedLocalImage;
 
   bool get _isEditing => widget.existingCrop != null;
 
@@ -54,8 +64,51 @@ class _CropFormScreenState extends State<CropFormScreen> {
     super.dispose();
   }
 
+  Future<void> _pickAndUploadImage(ImageSource source) async {
+    try {
+      final XFile? picked = await _picker.pickImage(
+        source: source,
+        maxWidth: 1280,
+        imageQuality: 85,
+      );
+      if (picked == null) return;
+
+      setState(() {
+        _selectedLocalImage = File(picked.path);
+        _isUploadingImage = true;
+      });
+
+      final repo = CropRepository(ApiService());
+      final uploadedUrl = await repo.uploadCropImage(picked.path);
+
+      if (mounted) {
+        setState(() {
+          _imageUrlController.text = uploadedUrl;
+          _isUploadingImage = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('បញ្ចូលរូបភាពទៅកាន់ Server បានជោគជ័យ!'),
+            backgroundColor: Color(0xFF1B5E20),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isUploadingImage = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('បរាជ័យក្នុងការបញ្ចូលរូបភាព៖ $e'),
+            backgroundColor: Colors.red.shade700,
+          ),
+        );
+      }
+    }
+  }
+
   Future<void> _saveForm() async {
     if (!_formKey.currentState!.validate()) return;
+    if (_isUploadingImage) return;
 
     final cropData = CropModel(
       id: widget.existingCrop?.id,
@@ -108,7 +161,7 @@ class _CropFormScreenState extends State<CropFormScreen> {
   @override
   Widget build(BuildContext context) {
     final isLoading = context.watch<CropViewModel>().isLoading;
-    final previewUrl = _imageUrlController.text.trim();
+    final currentUrl = _imageUrlController.text.trim();
 
     return Scaffold(
       appBar: AppBar(
@@ -129,6 +182,120 @@ class _CropFormScreenState extends State<CropFormScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  // Photo Upload Box
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF1F8E9),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFFA5D6A7)),
+                    ),
+                    child: Column(
+                      children: [
+                        if (_selectedLocalImage != null)
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: Image.file(
+                              _selectedLocalImage!,
+                              height: 150,
+                              width: double.infinity,
+                              fit: BoxFit.cover,
+                            ),
+                          )
+                        else if (currentUrl.isNotEmpty)
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: Image.network(
+                              currentUrl,
+                              height: 150,
+                              width: double.infinity,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => const Icon(
+                                Icons.broken_image_outlined,
+                                size: 48,
+                                color: Colors.grey,
+                              ),
+                            ),
+                          )
+                        else
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 16),
+                            child: Column(
+                              children: [
+                                Icon(
+                                  Icons.add_a_photo_outlined,
+                                  size: 40,
+                                  color: Color(0xFF1B5E20),
+                                ),
+                                SizedBox(height: 6),
+                                Text(
+                                  'រូបភាពដំណាំ (ស្រេចចិត្ត)',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFF1B5E20),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        if (_isUploadingImage) ...[
+                          const SizedBox(height: 10),
+                          const LinearProgressIndicator(
+                            color: Color(0xFF1B5E20),
+                          ),
+                          const SizedBox(height: 4),
+                          const Text(
+                            'កំពុងបញ្ចូលរូបភាព...',
+                            style: TextStyle(fontSize: 12),
+                          ),
+                        ],
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: const Color(0xFF1B5E20),
+                                  side: const BorderSide(
+                                    color: Color(0xFF1B5E20),
+                                  ),
+                                ),
+                                onPressed: _isUploadingImage
+                                    ? null
+                                    : () => _pickAndUploadImage(
+                                          ImageSource.camera,
+                                        ),
+                                icon: const Icon(Icons.camera_alt_outlined,
+                                    size: 18),
+                                label: const Text('ថតរូប'),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: const Color(0xFF1B5E20),
+                                  side: const BorderSide(
+                                    color: Color(0xFF1B5E20),
+                                  ),
+                                ),
+                                onPressed: _isUploadingImage
+                                    ? null
+                                    : () => _pickAndUploadImage(
+                                          ImageSource.gallery,
+                                        ),
+                                icon: const Icon(Icons.photo_library_outlined,
+                                    size: 18),
+                                label: const Text('វិចិត្រសាល'),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 16),
                   TextFormField(
                     controller: _nameKhController,
                     decoration: InputDecoration(
@@ -167,40 +334,6 @@ class _CropFormScreenState extends State<CropFormScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    controller: _imageUrlController,
-                    onChanged: (_) => setState(() {}),
-                    decoration: InputDecoration(
-                      labelText: 'តំណភ្ជាប់រូបភាពដំណាំ (Image URL - ស្រេចចិត្ត)',
-                      hintText: 'https://example.com/corn.jpg',
-                      prefixIcon: const Icon(Icons.image_outlined),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                  ),
-                  if (previewUrl.isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: Image.network(
-                        previewUrl,
-                        height: 130,
-                        width: double.infinity,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => Container(
-                          height: 60,
-                          color: Colors.red.shade50,
-                          alignment: Alignment.center,
-                          child: Text(
-                            'មិនអាចបង្ហាញរូបភាពពី URL នេះបានទេ',
-                            style: TextStyle(color: Colors.red.shade700, fontSize: 12),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
                   const SizedBox(height: 16),
                   TextFormField(
                     controller: _descriptionKhController,
@@ -251,7 +384,9 @@ class _CropFormScreenState extends State<CropFormScreen> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      onPressed: isLoading ? null : _saveForm,
+                      onPressed: (isLoading || _isUploadingImage)
+                          ? null
+                          : _saveForm,
                       icon: isLoading
                           ? const SizedBox(
                               width: 20,
@@ -263,7 +398,9 @@ class _CropFormScreenState extends State<CropFormScreen> {
                             )
                           : const Icon(Icons.save_outlined),
                       label: Text(
-                        _isEditing ? 'រក្សាទុកការកែប្រែ' : 'រក្សាទុកដំណាំថ្មី',
+                        _isEditing
+                            ? 'រក្សាទុកការកែប្រែ'
+                            : 'រក្សាទុកដំណាំថ្មី',
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,

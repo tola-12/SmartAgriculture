@@ -33,4 +33,9 @@ class Crop extends Model
     {
         return $this->hasMany(PestDisease::class);
     }
+
+    public function seedBatches()
+    {
+        return $this->hasMany(SeedBatch::class);
+    }
 }

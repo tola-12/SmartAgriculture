@@ -192,4 +192,12 @@ Future<bool> toggleBookmark(CropModel crop) async {
   Future<void> deletePestDisease(int pestId) {
     return _repository.deletePestDisease(pestId);
   }
+
+  Future<List<Map<String, dynamic>>> getAllUsers() {
+    return _repository.getAllUsers();
+  }
+
+  Future<void> updateUserRole(int userId, String role) {
+    return _repository.updateUserRole(userId, role);
+  }
 }

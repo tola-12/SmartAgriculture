@@ -56,7 +56,15 @@ void main() {
 
     expect(find.text('Smart Agri Cambodia'), findsOneWidget);
     expect(find.text('ស្រូវ (Rice)'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('ប៉េងប៉ោះ (Tomato)'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('ប៉េងប៉ោះ (Tomato)'), findsOneWidget);
+
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 400));
+    await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField), 'Tomato');
     await tester.pump();
@@ -70,6 +78,11 @@ void main() {
     await tester.tap(find.byIcon(Icons.clear));
     await tester.pump();
     expect(find.text('ស្រូវ (Rice)'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('ប៉េងប៉ោះ (Tomato)'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('ប៉េងប៉ោះ (Tomato)'), findsOneWidget);
   });
 
