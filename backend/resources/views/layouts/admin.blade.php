@@ -55,13 +55,28 @@
             </div>
             <ul class="nav flex-column">
                 <li class="nav-item">
-                    <a class="nav-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}" href="{{ route('admin.dashboard') }}">
+                    <a class="nav-link {{ request()->routeIs('admin.dashboard') || request()->routeIs('admin.crops.*') ? 'active' : '' }}" href="{{ route('admin.dashboard') }}">
                         <i class="bi bi-speedometer2 me-2"></i> ផ្ទាំងគ្រប់គ្រងដំណាំ
                     </a>
                 </li>
                 <li class="nav-item">
                     <a class="nav-link {{ request()->routeIs('admin.batches.*') ? 'active' : '' }}" href="{{ route('admin.batches.index') }}">
                         <i class="bi bi-qr-code me-2"></i> កូដគ្រាប់ពូជ & QR
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {{ request()->routeIs('admin.users.*') ? 'active' : '' }}" href="{{ route('admin.users.index') }}">
+                        <i class="bi bi-people me-2"></i> គ្រប់គ្រងអ្នកប្រើប្រាស់
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {{ request()->routeIs('admin.reports.*') ? 'active' : '' }}" href="{{ route('admin.reports.index') }}">
+                        <i class="bi bi-file-earmark-bar-graph me-2"></i> របាយការណ៍ & Export
+                    </a>
+                </li>
+                <li class="nav-item mt-2">
+                    <a class="nav-link border border-light border-opacity-25" href="{{ route('public.home') }}" target="_blank">
+                        <i class="bi bi-box-arrow-up-right me-2"></i> មើលគេហទំព័រកសិករ
                     </a>
                 </li>
             </ul>

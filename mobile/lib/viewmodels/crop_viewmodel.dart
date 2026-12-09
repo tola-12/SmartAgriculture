@@ -200,4 +200,24 @@ Future<bool> toggleBookmark(CropModel crop) async {
   Future<void> updateUserRole(int userId, String role) {
     return _repository.updateUserRole(userId, role);
   }
+
+  Future<String> uploadCropImage(String filePath) {
+    return _repository.uploadCropImage(filePath);
+  }
+
+  Future<Map<String, dynamic>> verifySeedBatch(String batchCode) {
+    return _repository.verifySeedBatch(batchCode);
+  }
+
+  Future<List<Map<String, dynamic>>> getAllSeedBatches() {
+    return _repository.getAllSeedBatches();
+  }
+
+  Future<void> createSeedBatch(Map<String, dynamic> data) {
+    return _repository.createSeedBatch(data);
+  }
+
+  Future<void> deleteSeedBatch(int id) {
+    return _repository.deleteSeedBatch(id);
+  }
 }

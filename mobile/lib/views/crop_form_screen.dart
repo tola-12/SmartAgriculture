@@ -6,8 +6,6 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../models/crop_model.dart';
-import '../repositories/crop_repository.dart';
-import '../services/api_service.dart';
 import '../viewmodels/crop_viewmodel.dart';
 
 class CropFormScreen extends StatefulWidget {
@@ -65,6 +63,7 @@ class _CropFormScreenState extends State<CropFormScreen> {
   }
 
   Future<void> _pickAndUploadImage(ImageSource source) async {
+    final cropVM = context.read<CropViewModel>();
     try {
       final XFile? picked = await _picker.pickImage(
         source: source,
@@ -78,8 +77,7 @@ class _CropFormScreenState extends State<CropFormScreen> {
         _isUploadingImage = true;
       });
 
-      final repo = CropRepository(ApiService());
-      final uploadedUrl = await repo.uploadCropImage(picked.path);
+      final uploadedUrl = await cropVM.uploadCropImage(picked.path);
 
       if (mounted) {
         setState(() {
@@ -210,7 +208,7 @@ class _CropFormScreenState extends State<CropFormScreen> {
                               height: 150,
                               width: double.infinity,
                               fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => const Icon(
+                              errorBuilder: (_, _, _) => const Icon(
                                 Icons.broken_image_outlined,
                                 size: 48,
                                 color: Colors.grey,

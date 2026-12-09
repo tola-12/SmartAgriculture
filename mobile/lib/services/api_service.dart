@@ -39,8 +39,14 @@ class ApiService {
   }
 
   // 2. POST Request (data ជា Optional ព្រោះ /logout មិនត្រូវការផ្ញើ Body ទេ)
-  Future<Response> post(String endpoint, [Map<String, dynamic>? data]) async {
-    return await _dio.post(endpoint, data: data);
+  Future<Response> post(String endpoint, [dynamic data]) async {
+    return await _dio.post(
+      endpoint,
+      data: data,
+      options: data is FormData
+          ? Options(contentType: Headers.multipartFormDataContentType)
+          : null,
+    );
   }
 
   // 3. PUT Request

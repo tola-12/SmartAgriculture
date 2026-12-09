@@ -8,13 +8,6 @@ use Illuminate\Http\Request;
 
 class SeedBatchController extends Controller
 {
-    private function authorizeAdmin(Request $request)
-    {
-        if ($request->user()?->role !== 'admin') {
-            abort(403, 'Unauthorized. Admin access required.');
-        }
-    }
-
     // Public: Verify a seed batch by QR / Batch Code
     public function verify($batchCode)
     {
@@ -36,9 +29,8 @@ class SeedBatchController extends Controller
     }
 
     // Admin: List all seed batches
-    public function index(Request $request)
+    public function index()
     {
-        $this->authorizeAdmin($request);
         $batches = SeedBatch::with('crop:id,name_kh,name_en')
             ->orderBy('created_at', 'desc')
             ->get();
@@ -52,8 +44,6 @@ class SeedBatchController extends Controller
     // Admin: Create a new seed batch
     public function store(Request $request)
     {
-        $this->authorizeAdmin($request);
-
         $validated = $request->validate([
             'crop_id' => 'required|exists:crops,id',
             'batch_code' => 'required|string|max:100|unique:seed_batches,batch_code',
@@ -76,9 +66,8 @@ class SeedBatchController extends Controller
     }
 
     // Admin: Delete a seed batch
-    public function destroy(Request $request, $id)
+    public function destroy(string $id)
     {
-        $this->authorizeAdmin($request);
         $batch = SeedBatch::findOrFail($id);
         $batch->delete();
 

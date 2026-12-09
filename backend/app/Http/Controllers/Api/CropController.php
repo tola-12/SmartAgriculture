@@ -116,19 +116,14 @@ class CropController extends Controller
         ];
     }
 
-
     public function uploadImage(Request $request)
     {
-        if ($request->user()?->role !== 'admin') {
-            abort(403, 'Unauthorized. Admin access required.');
-        }
-
         $request->validate([
             'image' => 'required|image|mimes:jpeg,png,jpg,webp|max:5120', // Max 5MB
         ]);
 
         $path = $request->file('image')->store('crops', 'public');
-        $fullUrl = asset('storage/' . $path);
+        $fullUrl = asset('storage/'.$path);
 
         return response()->json([
             'status' => 'success',

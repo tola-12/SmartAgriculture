@@ -207,6 +207,11 @@ class _CropListScreenState extends State<CropListScreen> {
             ),
             actions: [
               IconButton(
+                icon: const Icon(Icons.qr_code_scanner),
+                tooltip: 'ផ្ទៀងផ្ទាត់គ្រាប់ពូជ (QR)',
+                onPressed: () => context.push('/verify-seed'),
+              ),
+              IconButton(
                 icon: const Icon(Icons.refresh),
                 tooltip: 'ធ្វើបច្ចុប្បន្នភាព',
                 onPressed: () => cropVM.fetchCrops(),
@@ -748,6 +753,16 @@ class _CropListScreenState extends State<CropListScreen> {
                 subtitle: Text('មាន ${cropVM.savedCrops.length} ដំណាំក្នុងទូរស័ព្ទ'),
                 trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                 onTap: () => setState(() => _selectedTabIndex = 1),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.qr_code_scanner, color: Color(0xFF1B5E20)),
+                title: const Text('ផ្ទៀងផ្ទាត់ប្រភពគ្រាប់ពូជ (QR)'),
+                subtitle: const Text('ស្កេន ឬបញ្ចូលកូដគ្រាប់ពូជដើម្បីពិនិត្យភាពត្រឹមត្រូវ'),
+                trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                onTap: () => context.push('/verify-seed'),
               ),
             ),
             const Spacer(),

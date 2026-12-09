@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:provider/provider.dart';
 
 import '../models/crop_model.dart';
-import '../repositories/crop_repository.dart';
-import '../services/api_service.dart';
+import '../viewmodels/crop_viewmodel.dart';
 
 class SeedVerifyScreen extends StatefulWidget {
   const SeedVerifyScreen({super.key});
@@ -26,8 +26,17 @@ class _SeedVerifyScreenState extends State<SeedVerifyScreen> {
     super.dispose();
   }
 
+  String _extractBatchCode(String raw) {
+    final trimmed = raw.trim();
+    final uri = Uri.tryParse(trimmed);
+    if (uri != null && uri.queryParameters['code'] != null) {
+      return uri.queryParameters['code']!.trim();
+    }
+    return trimmed;
+  }
+
   Future<void> _verifyCode(String code) async {
-    final trimmed = code.trim();
+    final trimmed = _extractBatchCode(code);
     if (trimmed.isEmpty) return;
 
     setState(() {
@@ -39,8 +48,8 @@ class _SeedVerifyScreenState extends State<SeedVerifyScreen> {
     });
 
     try {
-      final repo = CropRepository(ApiService());
-      final result = await repo.verifySeedBatch(trimmed);
+      final result =
+          await context.read<CropViewModel>().verifySeedBatch(trimmed);
       if (mounted) {
         setState(() {
           _verifiedBatch = result;
@@ -83,6 +92,7 @@ class _SeedVerifyScreenState extends State<SeedVerifyScreen> {
                       height: 240,
                       child: MobileScanner(
                         onDetect: (capture) {
+                          if (_isLoading) return;
                           final barcodes = capture.barcodes;
                           if (barcodes.isNotEmpty &&
                               barcodes.first.rawValue != null) {

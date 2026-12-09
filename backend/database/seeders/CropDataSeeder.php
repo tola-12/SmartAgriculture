@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Crop;
 use App\Models\CultivationGuide;
 use App\Models\PestDisease;
+use App\Models\SeedBatch;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -163,6 +164,21 @@ class CropDataSeeder extends Seeder
                 'symptoms_kh' => 'មានស្នាមជាំវែងៗរាងដូចកូនទូកពណ៌ប្រផេះបៃតងនៅលើស្លឹកក្រោម រួចរាលដាលឡើងស្លឹកលើ។',
                 'prevention_kh' => 'ប្រើពូជធន់ជំងឺ កុំដាំញឹកពេក និងប្រមូលកាកសំណល់ដើមពោតចាស់ៗដុតចោលក្រោយប្រមូលផល។',
                 'treatment_kh' => 'បាញ់ថ្នាំការពារផ្សិត Mancozeb ឬ Azoxystrobin តាមកម្រិតណែនាំនៅពេលចាប់ផ្តើមឃើញរោគសញ្ញាដំបូង។',
+            ]
+        );
+
+        // 5. Sample QR Seed Batch for Traceability Demo
+        SeedBatch::firstOrCreate(
+            ['batch_code' => 'NUBB-CORN-2026-001'],
+            [
+                'crop_id' => $corn->id,
+                'variety_name_kh' => 'ពូជពោតកូនកាត់ NUBB-H1',
+                'producer_name' => 'NUBB Seed Lab',
+                'origin_province' => 'Battambang',
+                'germination_rate' => 93.5,
+                'production_date' => '2026-01-15',
+                'expiry_date' => '2027-01-15',
+                'is_authentic' => true,
             ]
         );
     }

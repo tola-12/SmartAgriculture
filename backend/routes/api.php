@@ -5,9 +5,8 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CropController;
 use App\Http\Controllers\Api\CultivationGuideController;
 use App\Http\Controllers\Api\PestDiseaseController;
-use Illuminate\Support\Facades\Route;
-
 use App\Http\Controllers\Api\SeedBatchController;
+use Illuminate\Support\Facades\Route;
 
 // Public Routes (មិនបាច់ Login ក៏មើលព័ត៌មានដំណាំបាន)
 Route::post('/register', [AuthController::class, 'register']);
@@ -42,7 +41,6 @@ Route::middleware(['auth:sanctum', 'admin'])->group(function () {
     Route::get('/admin/batches', [SeedBatchController::class, 'index']);
     Route::post('/admin/batches', [SeedBatchController::class, 'store']);
     Route::delete('/admin/batches/{id}', [SeedBatchController::class, 'destroy']);
-    
 
     Route::post('/crops/upload-image', [CropController::class, 'uploadImage']);
 });

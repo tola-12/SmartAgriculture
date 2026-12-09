@@ -148,16 +148,17 @@ class CropRepository {
   }
 
   // --- Seed Batch Traceability ---
-  Future verifySeedBatch(String batchCode) async {
+  Future<Map<String, dynamic>> verifySeedBatch(String batchCode) async {
     try {
-      final response = await _apiService.get('/batches/verify/$batchCode');
+      final encoded = Uri.encodeComponent(batchCode);
+      final response = await _apiService.get('/batches/verify/$encoded');
       return Map<String, dynamic>.from(response.data['data'] as Map);
     } on DioException catch (e) {
       throw _handleDioError(e);
     }
   }
 
-  Future<List> getAllSeedBatches() async {
+  Future<List<Map<String, dynamic>>> getAllSeedBatches() async {
     try {
       final response = await _apiService.get('/admin/batches');
       final list = response.data['data'] as List<dynamic>;
@@ -192,7 +193,7 @@ class CropRepository {
           filename: filePath.split('/').last,
         ),
       });
-      final response = await _apiService.post('/crops/upload-image', formData as Map<String, dynamic>?);
+      final response = await _apiService.post('/crops/upload-image', formData);
       return response.data['image_url'] as String;
     } on DioException catch (e) {
       throw _handleDioError(e);

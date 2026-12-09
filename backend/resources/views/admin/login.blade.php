@@ -33,7 +33,7 @@
         @csrf
         <div class="mb-3">
             <label class="form-label fw-semibold">អ៊ីមែល (Email)</label>
-            <input type="email" name="email" value="{{ old('email', 'admin@smartagri.kh') }}" class="form-control" required autofocus>
+            <input type="email" name="email" value="{{ old('email', 'admin@smartagri.com') }}" class="form-control" required autofocus>
         </div>
         <div class="mb-3">
             <label class="form-label fw-semibold">ពាក្យសម្ងាត់ (Password)</label>

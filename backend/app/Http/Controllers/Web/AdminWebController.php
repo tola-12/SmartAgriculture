@@ -18,6 +18,7 @@ class AdminWebController extends Controller
         if (Auth::check() && Auth::user()->role === 'admin') {
             return redirect()->route('admin.dashboard');
         }
+
         return view('admin.login');
     }
 
@@ -33,6 +34,7 @@ class AdminWebController extends Controller
 
             if (Auth::user()->role !== 'admin') {
                 Auth::logout();
+
                 return back()->withErrors([
                     'email' => 'គណនីនេះមិនមានសិទ្ធិជា Admin ទេ (Admin access only)។',
                 ]);
@@ -51,6 +53,7 @@ class AdminWebController extends Controller
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+
         return redirect()->route('admin.login');
     }
 
@@ -85,7 +88,7 @@ class AdminWebController extends Controller
         $imageUrl = $validated['image_url'] ?? null;
         if ($request->hasFile('image_file')) {
             $path = $request->file('image_file')->store('crops', 'public');
-            $imageUrl = asset('storage/' . $path);
+            $imageUrl = asset('storage/'.$path);
         }
 
         Crop::create([
@@ -104,6 +107,7 @@ class AdminWebController extends Controller
     public function manageCrop($id)
     {
         $crop = Crop::with(['cultivationGuides', 'pestsDiseases', 'seedBatches'])->findOrFail($id);
+
         return view('admin.crop_manage', compact('crop'));
     }
 
@@ -124,7 +128,7 @@ class AdminWebController extends Controller
         $imageUrl = $validated['image_url'] ?? $crop->image_url;
         if ($request->hasFile('image_file')) {
             $path = $request->file('image_file')->store('crops', 'public');
-            $imageUrl = asset('storage/' . $path);
+            $imageUrl = asset('storage/'.$path);
         }
 
         $crop->update([
@@ -143,6 +147,7 @@ class AdminWebController extends Controller
     public function destroyCrop($id)
     {
         Crop::findOrFail($id)->delete();
+
         return redirect()->route('admin.dashboard')->with('success', 'លុបដំណាំបានជោគជ័យ!');
     }
 
@@ -158,12 +163,14 @@ class AdminWebController extends Controller
         ]);
 
         $crop->cultivationGuides()->create($validated);
+
         return back()->with('success', 'បន្ថែមដំណាក់កាលដាំដុះបានជោគជ័យ!');
     }
 
     public function destroyGuide($id)
     {
         CultivationGuide::findOrFail($id)->delete();
+
         return back()->with('success', 'លុបដំណាក់កាលដាំដុះបានជោគជ័យ!');
     }
 
@@ -180,12 +187,14 @@ class AdminWebController extends Controller
         ]);
 
         $crop->pestsDiseases()->create($validated);
+
         return back()->with('success', 'បន្ថែមសត្វល្អិត/ជំងឺបានជោគជ័យ!');
     }
 
     public function destroyPest($id)
     {
         PestDisease::findOrFail($id)->delete();
+
         return back()->with('success', 'លុបទិន្នន័យសត្វល្អិត/ជំងឺបានជោគជ័យ!');
     }
 
@@ -194,6 +203,7 @@ class AdminWebController extends Controller
     {
         $batches = SeedBatch::with('crop')->orderBy('created_at', 'desc')->get();
         $crops = Crop::orderBy('name_kh')->get();
+
         return view('admin.batches', compact('batches', 'crops'));
     }
 
@@ -219,6 +229,106 @@ class AdminWebController extends Controller
     public function destroyBatch($id)
     {
         SeedBatch::findOrFail($id)->delete();
+
         return back()->with('success', 'លុបកូដគ្រាប់ពូជបានជោគជ័យ!');
+    }
+
+
+    // --- Users & Role Management ---
+    public function users(Request $request)
+    {
+        $query = User::query();
+        if ($request->filled('search')) {
+            $s = trim($request->search);
+            $query->where(fn ($q) => $q->where('name', 'like', "%{$s}%")->orWhere('email', 'like', "%{$s}%"));
+        }
+        if ($request->filled('role')) {
+            $query->where('role', $request->role);
+        }
+        $users = $query->orderBy('created_at', 'desc')->get();
+        return view('admin.users', compact('users'));
+    }
+
+    public function storeUser(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|unique:users,email',
+            'password' => 'required|string|min:6',
+            'role' => 'required|in:admin,farmer',
+        ]);
+
+        User::create([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'password' => Hash::make($validated['password']),
+            'role' => $validated['role'],
+        ]);
+
+        return back()->with('success', 'បង្កើតគណនីអ្នកប្រើប្រាស់ថ្មីបានជោគជ័យ!');
+    }
+
+    public function toggleUserRole($id)
+    {
+        $user = User::findOrFail($id);
+        if ($user->id === Auth::id()) {
+            return back()->withErrors(['role' => 'អ្នកមិនអាចប្តូរតួនាទីគណនីខ្លួនឯងបានទេ។']);
+        }
+
+        $user->update(['role' => $user->role === 'admin' ? 'farmer' : 'admin']);
+        return back()->with('success', "បានប្តូរតួនាទីរបស់ {$user->name} ទៅជា " . strtoupper($user->role));
+    }
+
+    // --- Toggle Seed Batch Authenticity (Active / Recalled) ---
+    public function toggleBatchStatus($id)
+    {
+        $batch = SeedBatch::findOrFail($id);
+        $batch->update(['is_authentic' => ! $batch->is_authentic]);
+        return back()->with('success', 'បានធ្វើបច្ចុប្បន្នភាពស្ថានភាពកូដគ្រាប់ពូជ!');
+    }
+
+    // --- Reports & CSV Exports ---
+    public function reports()
+    {
+        $crops = Crop::withCount(['cultivationGuides', 'pestsDiseases', 'seedBatches'])->get();
+        $batches = SeedBatch::with('crop')->get();
+        $expiringSoon = SeedBatch::with('crop')
+            ->whereDate('expiry_date', '<=', now()->addDays(60))
+            ->orderBy('expiry_date')
+            ->get();
+
+        return view('admin.reports', compact('crops', 'batches', 'expiringSoon'));
+    }
+
+    public function exportBatchesCsv()
+    {
+        $batches = SeedBatch::with('crop')->orderBy('created_at', 'desc')->get();
+        $headers = [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="smart_agri_seed_batches_' . date('Y-m-d') . '.csv"',
+        ];
+
+        $callback = function () use ($batches) {
+            $out = fopen('php://output', 'w');
+            fprintf($out, chr(0xEF) . chr(0xBB) . chr(0xBF)); // UTF-8 BOM for Khmer in Excel
+            fputcsv($out, ['Batch Code', 'Crop (KH)', 'Crop (EN)', 'Variety', 'Producer', 'Province', 'Germination (%)', 'Production Date', 'Expiry Date', 'Status']);
+            foreach ($batches as $b) {
+                fputcsv($out, [
+                    $b->batch_code,
+                    $b->crop->name_kh ?? '',
+                    $b->crop->name_en ?? '',
+                    $b->variety_name_kh,
+                    $b->producer_name,
+                    $b->origin_province,
+                    $b->germination_rate,
+                    $b->production_date,
+                    $b->expiry_date,
+                    $b->is_authentic ? 'Verified' : 'Revoked',
+                ]);
+            }
+            fclose($out);
+        };
+
+        return response()->stream($callback, 200, $headers);
     }
 }

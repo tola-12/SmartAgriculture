@@ -66,8 +66,9 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Camera access is required to scan seed QR codes and take crop photos.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Photo library access is required to select crop photos.</string>
 </dict>
 </plist>
-
-<key>NSPhotoLibraryUsageDescription</key>
-<string>Photo library access is required to select crop photos.</string>
